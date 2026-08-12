@@ -1,0 +1,40 @@
+const path = require("path");
+const fs = require("fs");
+const { expect } = require("chai");
+const { TestDiscovery } = require("../../backend_js/src/TestDiscovery");
+const { FixtureManager } = require("../../backend_js/src/FixtureManager");
+const { MockManager } = require("../../backend_js/src/MockManager");
+const { ResultCollector } = require("../../backend_js/src/ResultCollector");
+const { ReportGenerator } = require("../../backend_js/src/ReportGenerator");
+const { TestRunner } = require("../../backend_js/src/TestRunner");
+
+describe("TestRunner ResultCollector ReportGenerator", () => {
+  const root = path.resolve(__dirname, "../..");
+  it("executes pass fail skip fixture mock retry and writes reports", async () => {
+    const discovery = new TestDiscovery(path.join(root, "tests"));
+    const found = discovery.discover();
+    const fixtures = new FixtureManager(path.join(root, "fixtures"));
+    const mocks = new MockManager();
+    require(path.join(root, "mocks/sample-api.js")).register(mocks);
+    const collector = new ResultCollector();
+    const runner = new TestRunner({ fixtures, mocks, collector, defaultRetry: 0 });
+    await runner.runSuites(found.suites, {});
+    const stats = collector.stats();
+    expect(stats.passed).to.be.greaterThan(0);
+    expect(stats.failed).to.be.greaterThan(0);
+    expect(stats.skipped).to.be.greaterThan(0);
+    const retry = collector.all().find((r) => r.id === "TC-022");
+    expect(retry).to.exist;
+    expect(retry.status).to.equal("PASS");
+    expect(retry.attempts).to.be.greaterThan(1);
+    const reportsDir = path.join(root, "reports");
+    const gen = new ReportGenerator(reportsDir);
+    const out = gen.generate(collector.all(), stats, { source: "unit" });
+    expect(fs.existsSync(out.json)).to.equal(true);
+    expect(fs.existsSync(out.html)).to.equal(true);
+    const json = JSON.parse(fs.readFileSync(out.json, "utf8"));
+    expect(json.stats.total).to.equal(stats.total);
+    const html = fs.readFileSync(out.html, "utf8");
+    expect(html).to.include("JavaScript Testing Framework Report");
+  });
+});

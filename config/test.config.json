@@ -1,0 +1,5 @@
+{
+  "retry": 0,
+  "timeout": 5000,
+  "reports": ["json", "html"]
+}
