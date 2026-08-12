@@ -1,0 +1,7 @@
+Scenario 2 Split-Versions JavaScript Testing Framework
+Branch: JS_FE18_BE24
+Frontend Node: 18 (ES2022 / Node.js 18)
+Backend Node: 24 (ES2024+ / Node.js 24)
+
+USER -> TestDashboard(frontend_js) -> Test API(backend_js)
+     -> Discovery/Fixtures/Mocks/Runner/Assertions/Collector/Reports
